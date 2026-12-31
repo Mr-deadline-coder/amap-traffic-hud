@@ -10,40 +10,40 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="28dp">
 
         <!-- Header -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="高德红绿灯 HUD"
+            android:text="高德红绿灯 HUD v1.1"
             android:textColor="#F8FAFC"
-            android:textSize="26sp"
+            android:textSize="32sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="开源轻量车机悬浮窗 · 监听 AUTONAVI_STANDARD_BROADCAST_SEND"
+            android:layout_marginTop="6dp"
+            android:text="开源轻量车机悬浮窗 · 支持多屏投放（中控/副驾/仪表盘）、自定义 DPI 与无裁切缩放"
             android:textColor="#94A3B8"
-            android:textSize="13sp" />
+            android:textSize="16sp" />
 
         <!-- Status & Quick Actions Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="20dp"
             app:cardBackgroundColor="#1E293B"
-            app:cardCornerRadius="16dp"
+            app:cardCornerRadius="18dp"
             app:cardElevation="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="20dp">
 
                 <TextView
                     android:id="@+id/tvStatusSummary"
@@ -51,35 +51,35 @@
                     android:layout_height="wrap_content"
                     android:text="悬浮窗权限：检测中 · 服务状态：未运行"
                     android:textColor="#E2E8F0"
-                    android:textSize="14sp"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="16dp"
                     android:orientation="horizontal">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnToggleHud"
                         android:layout_width="0dp"
-                        android:layout_height="52dp"
+                        android:layout_height="58dp"
                         android:layout_weight="1"
                         android:text="开启悬浮窗"
-                        android:textSize="15sp"
-                        app:cornerRadius="12dp" />
+                        android:textSize="17sp"
+                        app:cornerRadius="14dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnToggleDemo"
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="52dp"
-                        android:layout_marginStart="10dp"
+                        android:layout_height="58dp"
+                        android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:text="模拟演示"
                         android:textColor="#38BDF8"
-                        android:textSize="15sp"
-                        app:cornerRadius="12dp"
+                        android:textSize="17sp"
+                        app:cornerRadius="14dp"
                         app:strokeColor="#38BDF8" />
                 </LinearLayout>
 
@@ -88,59 +88,214 @@
                     style="@style/Widget.MaterialComponents.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:text="前往系统设置授予悬浮窗权限"
-                    android:textColor="#FBBF24" />
+                    android:textColor="#FBBF24"
+                    android:textSize="15sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Display Preferences Card -->
+        <!-- Multi-Display & Position Control Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             app:cardBackgroundColor="#1E293B"
-            app:cardCornerRadius="16dp"
+            app:cardCornerRadius="18dp"
             app:cardElevation="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="20dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="悬浮窗外观与交互"
+                    android:text="显示屏幕选择（中控 / 副驾 / 仪表盘）"
                     android:textColor="#F8FAFC"
-                    android:textSize="16sp"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="选择悬浮窗投放的目标屏幕；投放到仪表盘时可用下方快捷定位与 X/Y 滑块精准微调"
+                    android:textColor="#94A3B8"
+                    android:textSize="14sp" />
+
+                <RadioGroup
+                    android:id="@+id/radioDisplayGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical" />
+
+                <!-- Quick Position Presets -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="快捷定位（非触控仪表盘专用）"
+                    android:textColor="#CBD5E1"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPosTopLeft"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="左上"
+                        android:textColor="#E2E8F0"
+                        android:textSize="14sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="#475569" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPosTopCenter"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="顶部居中"
+                        android:textColor="#38BDF8"
+                        android:textSize="14sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="#38BDF8" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPosTopRight"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="右上"
+                        android:textColor="#E2E8F0"
+                        android:textSize="14sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="#475569" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPosBottomCenter"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="底部居中"
+                        android:textColor="#E2E8F0"
+                        android:textSize="14sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="#475569" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvPosXLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="横向位置 X：48 px"
+                    android:textColor="#CBD5E1"
+                    android:textSize="15sp" />
+
+                <SeekBar
+                    android:id="@+id/seekPosX"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="2000" />
+
+                <TextView
+                    android:id="@+id/tvPosYLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="纵向位置 Y：24 px"
+                    android:textColor="#CBD5E1"
+                    android:textSize="15sp" />
+
+                <SeekBar
+                    android:id="@+id/seekPosY"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="1000" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Display DPI & Appearance Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            app:cardBackgroundColor="#1E293B"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="悬浮窗 DPI、缩放与交互"
+                    android:textColor="#F8FAFC"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvDpiLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="悬浮窗独立 DPI：240 dpi（推荐 220–280 适配低 DPI 车机）"
+                    android:textColor="#38BDF8"
+                    android:textSize="15sp" />
+
+                <SeekBar
+                    android:id="@+id/seekDpi"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="240"
+                    android:progress="120" />
 
                 <TextView
                     android:id="@+id/tvScaleLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="缩放比例：100%"
+                    android:layout_marginTop="10dp"
+                    android:text="整体缩放比例：100%（原生重算布局，放大不裁切）"
                     android:textColor="#CBD5E1"
-                    android:textSize="13sp" />
+                    android:textSize="15sp" />
 
                 <SeekBar
                     android:id="@+id/seekScale"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:max="70"
-                    android:progress="20" />
+                    android:max="110"
+                    android:progress="30" />
 
                 <TextView
                     android:id="@+id/tvOpacityLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
                     android:text="背景不透明度：92%"
                     android:textColor="#CBD5E1"
-                    android:textSize="13sp" />
+                    android:textSize="15sp" />
 
                 <SeekBar
                     android:id="@+id/seekOpacity"
@@ -153,30 +308,37 @@
                     android:id="@+id/switchLockPosition"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
                     android:text="锁定悬浮窗位置（行车防误触拖动）"
-                    android:textColor="#E2E8F0" />
+                    android:textColor="#E2E8F0"
+                    android:textSize="16sp" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/switchAutoHide"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:text="无导航/巡航广播时自动隐藏悬浮窗"
-                    android:textColor="#E2E8F0" />
+                    android:textColor="#E2E8F0"
+                    android:textSize="16sp" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/switchAutoStart"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:text="车机开机自启悬浮窗服务"
-                    android:textColor="#E2E8F0" />
+                    android:textColor="#E2E8F0"
+                    android:textSize="16sp" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/switchCameraBeep"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:text="违章拍照接近时播放提示音（350m内）"
-                    android:textColor="#E2E8F0" />
+                    android:textColor="#E2E8F0"
+                    android:textSize="16sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -184,16 +346,16 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             app:cardBackgroundColor="#1E293B"
-            app:cardCornerRadius="16dp"
+            app:cardCornerRadius="18dp"
             app:cardElevation="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="20dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -207,7 +369,7 @@
                         android:layout_weight="1"
                         android:text="实时高德广播监视器（Debug）"
                         android:textColor="#F8FAFC"
-                        android:textSize="16sp"
+                        android:textSize="18sp"
                         android:textStyle="bold" />
 
                     <com.google.android.material.button.MaterialButton
@@ -216,21 +378,22 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="复制日志"
-                        android:textColor="#38BDF8" />
+                        android:textColor="#38BDF8"
+                        android:textSize="15sp" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvDebugLog"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
                     android:background="#0B1220"
                     android:fontFamily="monospace"
-                    android:minHeight="110dp"
-                    android:padding="10dp"
+                    android:minHeight="120dp"
+                    android:padding="12dp"
                     android:text="尚未收到高德标准广播。打开公版高德地图车机版或点击上方“模拟演示”即可查看实时字段。"
                     android:textColor="#94A3B8"
-                    android:textSize="11sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

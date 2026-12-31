@@ -10,8 +10,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.hardware.display.DisplayManager
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
@@ -22,6 +24,9 @@ import android.provider.Settings
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.util.DisplayMetrics
+import android.view.ContextThemeWrapper
+import android.view.Display
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -40,6 +45,7 @@ import io.github.amaptraffichud.model.LightColor
 import io.github.amaptraffichud.model.TrafficLightState
 import io.github.amaptraffichud.protocol.AmapBroadcastParser
 import io.github.amaptraffichud.protocol.DemoBroadcastSimulator
+import kotlin.math.roundToInt
 
 class HudOverlayService : Service() {
 
@@ -47,6 +53,7 @@ class HudOverlayService : Service() {
         const val ACTION_START = "io.github.amaptraffichud.action.START"
         const val ACTION_STOP = "io.github.amaptraffichud.action.STOP"
         const val ACTION_REFRESH_CONFIG = "io.github.amaptraffichud.action.REFRESH_CONFIG"
+        const val ACTION_UPDATE_POSITION = "io.github.amaptraffichud.action.UPDATE_POSITION"
 
         private const val CHANNEL_ID = "amap_traffic_hud_channel"
         private const val NOTIFICATION_ID = 1001
@@ -62,15 +69,43 @@ class HudOverlayService : Service() {
             context.startService(intent)
         }
 
+        /** Re-creates overlay if display or effective DPI changed; updates alpha/layout cleanly. */
         fun refreshConfig(context: Context) {
             if (!HudStateBus.isServiceRunning) return
             val intent = Intent(context, HudOverlayService::class.java).setAction(ACTION_REFRESH_CONFIG)
             context.startService(intent)
         }
+
+        /** Fast in-place coordinate update (used by X/Y sliders and preset buttons). */
+        fun updatePosition(context: Context) {
+            if (!HudStateBus.isServiceRunning) return
+            val intent = Intent(context, HudOverlayService::class.java).setAction(ACTION_UPDATE_POSITION)
+            context.startService(intent)
+        }
+
+        fun describeDisplay(display: Display): String {
+            val metrics = DisplayMetrics()
+            @Suppress("DEPRECATION")
+            display.getRealMetrics(metrics)
+            val w = metrics.widthPixels
+            val h = metrics.heightPixels
+            val dpi = metrics.densityDpi
+            val role = when {
+                display.displayId == Display.DEFAULT_DISPLAY -> "中控主屏"
+                w > 0 && h > 0 && w.toFloat() / h.toFloat() >= 2.3f -> "仪表盘"
+                display.displayId == 2 -> "仪表盘"
+                display.displayId == 1 -> "副驾屏"
+                else -> "扩展屏 ${display.displayId}"
+            }
+            return "屏幕 ${display.displayId} · $role (${w}×${h}, ${dpi}dpi)"
+        }
     }
 
     private lateinit var prefs: HudPrefs
-    private lateinit var windowManager: WindowManager
+    private lateinit var displayManager: DisplayManager
+    private var activeWindowManager: WindowManager? = null
+    private var activeDisplayId: Int = -1
+    private var activeEffectiveDpi: Int = -1
     private var binding: LayoutHudCapsuleBinding? = null
     private var layoutParams: WindowManager.LayoutParams? = null
     private var receiverRegistered = false
@@ -101,7 +136,7 @@ class HudOverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         prefs = HudPrefs(this)
-        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        displayManager = getSystemService(DISPLAY_SERVICE) as DisplayManager
         ensureNotificationChannel()
     }
 
@@ -112,8 +147,14 @@ class HudOverlayService : Service() {
                 stopSelf()
                 return START_NOT_STICKY
             }
+            ACTION_UPDATE_POSITION -> {
+                applyOverlayPosition()
+                return START_STICKY
+            }
             ACTION_REFRESH_CONFIG -> {
+                reattachIfDisplayOrDpiChanged()
                 applyVisualPreferences()
+                applyOverlayPosition()
                 renderSnapshot(HudStateBus.currentSnapshot)
                 return START_STICKY
             }
@@ -134,7 +175,7 @@ class HudOverlayService : Service() {
         }
 
         registerAmapReceiverIfNeeded()
-        attachOverlayIfNeeded()
+        reattachIfDisplayOrDpiChanged()
         applyVisualPreferences()
         renderSnapshot(HudStateBus.currentSnapshot)
 
@@ -168,9 +209,45 @@ class HudOverlayService : Service() {
         receiverRegistered = false
     }
 
-    private fun attachOverlayIfNeeded() {
-        if (binding != null) return
-        val inflated = LayoutHudCapsuleBinding.inflate(LayoutInflater.from(this))
+    private fun resolveTargetDisplay(): Display {
+        return displayManager.getDisplay(prefs.targetDisplayId)
+            ?: displayManager.getDisplay(Display.DEFAULT_DISPLAY)
+            ?: displayManager.displays.first()
+    }
+
+    private fun computeEffectiveDpi(): Int {
+        // Combine user-chosen base DPI (120..360) and scalePercent (70..180)
+        // into native Android densityDpi so WRAP_CONTENT never clips content.
+        return (prefs.hudDpi * (prefs.scalePercent / 100f)).roundToInt().coerceIn(96, 520)
+    }
+
+    private fun reattachIfDisplayOrDpiChanged() {
+        val targetDisplay = resolveTargetDisplay()
+        val effectiveDpi = computeEffectiveDpi()
+        if (binding != null &&
+            activeDisplayId == targetDisplay.displayId &&
+            activeEffectiveDpi == effectiveDpi
+        ) {
+            return
+        }
+        detachOverlay()
+        attachOverlay(targetDisplay, effectiveDpi)
+    }
+
+    private fun attachOverlay(targetDisplay: Display, effectiveDpi: Int) {
+        val displayContext = createDisplayContext(targetDisplay)
+        val scaledConfig = Configuration(displayContext.resources.configuration).apply {
+            densityDpi = effectiveDpi
+            fontScale = 1.0f
+        }
+        val scaledContext = ContextThemeWrapper(
+            displayContext.createConfigurationContext(scaledConfig),
+            R.style.Theme_AmapTrafficHUD
+        )
+        val wm = displayContext.getSystemService(WINDOW_SERVICE) as WindowManager
+
+        val inflated = LayoutHudCapsuleBinding.inflate(LayoutInflater.from(scaledContext))
+        val dispId = targetDisplay.displayId
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -179,24 +256,47 @@ class HudOverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = prefs.overlayX
-            y = prefs.overlayY
+            x = prefs.getOverlayX(dispId)
+            y = prefs.getOverlayY(dispId)
         }
 
-        setupDragBehavior(inflated.root, params)
-        windowManager.addView(inflated.root, params)
-        binding = inflated
-        layoutParams = params
+        setupDragBehavior(inflated.root, wm, params, dispId)
+        runCatching {
+            wm.addView(inflated.root, params)
+            activeWindowManager = wm
+            activeDisplayId = dispId
+            activeEffectiveDpi = effectiveDpi
+            binding = inflated
+            layoutParams = params
+        }.onFailure {
+            // Fallback to default display if a vendor display rejects overlay attachment
+            if (dispId != Display.DEFAULT_DISPLAY) {
+                val fallback = displayManager.getDisplay(Display.DEFAULT_DISPLAY) ?: return
+                prefs.targetDisplayId = Display.DEFAULT_DISPLAY
+                attachOverlay(fallback, effectiveDpi)
+            }
+        }
     }
 
     private fun detachOverlay() {
-        val view = binding?.root ?: return
-        runCatching { windowManager.removeView(view) }
+        val view = binding?.root
+        val wm = activeWindowManager
+        if (view != null && wm != null) {
+            runCatching { wm.removeView(view) }
+        }
         binding = null
         layoutParams = null
+        activeWindowManager = null
+        activeDisplayId = -1
+        activeEffectiveDpi = -1
     }
 
-    private fun setupDragBehavior(root: View, params: WindowManager.LayoutParams) {
+    private fun setupDragBehavior(
+        root: View,
+        wm: WindowManager,
+        params: WindowManager.LayoutParams,
+        displayId: Int
+    ) {
         var initialX = 0
         var initialY = 0
         var initialTouchX = 0f
@@ -215,12 +315,12 @@ class HudOverlayService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     params.x = (initialX + (event.rawX - initialTouchX)).toInt().coerceAtLeast(0)
                     params.y = (initialY + (event.rawY - initialTouchY)).toInt().coerceAtLeast(0)
-                    runCatching { windowManager.updateViewLayout(root, params) }
+                    runCatching { wm.updateViewLayout(root, params) }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    prefs.overlayX = params.x
-                    prefs.overlayY = params.y
+                    prefs.setOverlayX(displayId, params.x)
+                    prefs.setOverlayY(displayId, params.y)
                     true
                 }
                 else -> false
@@ -230,12 +330,17 @@ class HudOverlayService : Service() {
 
     private fun applyVisualPreferences() {
         val root = binding?.root ?: return
-        val scale = prefs.scalePercent / 100f
-        root.pivotX = 0f
-        root.pivotY = 0f
-        root.scaleX = scale
-        root.scaleY = scale
         root.alpha = prefs.opacityPercent / 100f
+    }
+
+    private fun applyOverlayPosition() {
+        val root = binding?.root ?: return
+        val params = layoutParams ?: return
+        val wm = activeWindowManager ?: return
+        if (activeDisplayId < 0) return
+        params.x = prefs.getOverlayX(activeDisplayId).coerceAtLeast(0)
+        params.y = prefs.getOverlayY(activeDisplayId).coerceAtLeast(0)
+        runCatching { wm.updateViewLayout(root, params) }
     }
 
     private fun renderSnapshot(snapshot: HudSnapshot) {
@@ -282,7 +387,7 @@ class HudOverlayService : Service() {
             }
         }
 
-        // Secondary light pill (e.g., left-turn countdown alongside straight countdown)
+        // Secondary light pill
         val secondaryLight = snapshot.lights.getOrNull(1)
         if (secondaryLight != null) {
             b.secondaryLightPill.visibility = View.VISIBLE
