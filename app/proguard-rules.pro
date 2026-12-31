@@ -1,0 +1,4 @@
+# Keep broadcast receiver and service entry points
+-keep public class * extends android.content.BroadcastReceiver
+-keep public class * extends android.app.Service
+-keep public class * extends android.app.Activity

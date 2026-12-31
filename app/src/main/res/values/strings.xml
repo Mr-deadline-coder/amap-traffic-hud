@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">高德红绿灯 HUD</string>
+    <string name="channel_hud_name">红绿灯悬浮窗服务</string>
+    <string name="channel_hud_desc">持续监听高德车机标准广播并渲染红绿灯倒计时悬浮窗</string>
+    <string name="notification_title">高德红绿灯 HUD 运行中</string>
+    <string name="notification_text">正在监听高德标准导航广播</string>
+</resources>
